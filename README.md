@@ -3,8 +3,6 @@ name: Build MedForge APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   build:
