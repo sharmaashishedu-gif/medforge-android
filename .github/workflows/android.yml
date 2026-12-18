@@ -1,0 +1,173 @@
+
+name: Build MedForge APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/medforge/app
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "MedForge"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          android.useAndroidX=true
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.medforge.app"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.medforge.app"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="MedForge"
+                  android:allowBackup="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/medforge/app/MainActivity.kt <<'EOF'
+          package com.medforge.app
+
+          import android.app.Activity
+          import android.os.Bundle
+          import android.graphics.Color
+          import android.view.Gravity
+          import android.widget.*
+
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(28, 40, 28, 24)
+                      setBackgroundColor(Color.rgb(245, 247, 250))
+                  }
+
+                  val title = TextView(this).apply {
+                      text = "MedForge"
+                      textSize = 32f
+                      setTextColor(Color.rgb(35, 55, 90))
+                      gravity = Gravity.CENTER
+                  }
+
+                  val subtitle = TextView(this).apply {
+                      text = "Your study and life planner"
+                      textSize = 16f
+                      gravity = Gravity.CENTER
+                  }
+
+                  val task = EditText(this).apply {
+                      hint = "Enter a task"
+                  }
+
+                  val list = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                  }
+
+                  val add = Button(this).apply {
+                      text = "Add task"
+                      setOnClickListener {
+                          val value = task.text.toString().trim()
+                          if (value.isNotEmpty()) {
+                              val item = CheckBox(this@MainActivity)
+                              item.text = value
+                              list.addView(item)
+                              task.text.clear()
+                          }
+                      }
+                  }
+
+                  layout.addView(title)
+                  layout.addView(subtitle)
+                  layout.addView(TextView(this).apply {
+                      text = "\nMy To-do List"
+                      textSize = 22f
+                  })
+                  layout.addView(task)
+                  layout.addView(add)
+                  layout.addView(list)
+
+                  setContentView(layout)
+              }
+          }
+          EOF
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MedForge-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
