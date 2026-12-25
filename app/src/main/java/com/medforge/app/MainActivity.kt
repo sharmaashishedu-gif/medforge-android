@@ -24,7 +24,7 @@ class MainActivity : AppCompatActivity() {
             filePathCallback = null
 
             val selectedFiles = if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.data?.let(::arrayOf)
+                result.data?.data?.let { uri -> arrayOf<Uri>(uri) }
             } else {
                 null
             }
