@@ -24,6 +24,16 @@ jobs:
         with:
           gradle-version: "8.7"
 
+      - name: Prepare debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > app/debug.keystore
+          else
+            echo "DEBUG_KEYSTORE_BASE64 is not configured; Gradle will generate a debug keystore."
+          fi
+
       - name: Assemble debug APK
         run: gradle assembleDebug --no-daemon
 

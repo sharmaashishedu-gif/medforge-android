@@ -3,9 +3,37 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val debugKeystore = layout.projectDirectory.file("debug.keystore")
+val generateDebugKeystore = tasks.register<Exec>("generateDebugKeystore") {
+    onlyIf { !debugKeystore.asFile.exists() }
+    outputs.file(debugKeystore)
+    commandLine(
+        "keytool",
+        "-genkeypair",
+        "-noprompt",
+        "-keystore", debugKeystore.asFile.absolutePath,
+        "-storepass", "android",
+        "-alias", "androiddebugkey",
+        "-keypass", "android",
+        "-dname", "CN=Android Debug,O=Android,C=US",
+        "-keyalg", "RSA",
+        "-keysize", "2048",
+        "-validity", "10000"
+    )
+}
+
 android {
     namespace = "com.medforge.app"
     compileSdk = 34
+
+    signingConfigs {
+        create("localDebug") {
+            storeFile = debugKeystore.asFile
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
 
     defaultConfig {
         applicationId = "com.medforge.app"
@@ -23,6 +51,16 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("localDebug")
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn(generateDebugKeystore)
 }
 
 dependencies {
